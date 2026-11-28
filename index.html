@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>로또 번호 추첨</title>
+    <script>
+        // 화면이 그려지기 전에 저장된 테마를 적용해 깜빡임을 막습니다.
+        try {
+            const savedTheme = localStorage.getItem("theme");
+            if (savedTheme === "light" || savedTheme === "dark") {
+                document.documentElement.dataset.theme = savedTheme;
+            }
+        } catch (error) { /* 저장소를 쓸 수 없으면 시스템 설정을 따릅니다. */ }
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f5f7fb;
+            --glow-1: #e6edff;
+            --glow-2: #e8f7f1;
+            --text: #172033;
+            --card-bg: rgba(255, 255, 255, 0.94);
+            --card-border: #e8ebf2;
+            --card-shadow: rgba(37, 51, 82, 0.1);
+            --eyebrow: #6474a5;
+            --muted: #697386;
+            --label: #7d8799;
+            --faint: #9aa3b2;
+            --subtle-bg: #fafbfe;
+            --subtle-border: #edf0f6;
+            --item-bg: #ffffff;
+            --count: #8b94a4;
+            --empty-border: #dfe4ed;
+            --empty-text: #929bab;
+            --accent: #5268d8;
+            --accent-hover: #4258c8;
+            --accent-shadow: rgba(82, 104, 216, 0.24);
+            --focus: #aebafa;
+            --ball-text: #293244;
+            --ball-1: #ffd76a;
+            --ball-2: #8bc5ff;
+            --ball-3: #ff8c91;
+            --ball-4: #c9ced8;
+            --ball-5: #8cdaaa;
+
+            font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+            color: var(--text);
+            background: var(--bg);
+            font-synthesis: none;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0f1420;
+                --glow-1: #1b2442;
+                --glow-2: #12302a;
+                --text: #e7ebf3;
+                --card-bg: rgba(24, 30, 45, 0.94);
+                --card-border: #2a3246;
+                --card-shadow: rgba(0, 0, 0, 0.4);
+                --eyebrow: #9aa8de;
+                --muted: #a3acbd;
+                --label: #a3acbd;
+                --faint: #7c8698;
+                --subtle-bg: #1a2132;
+                --subtle-border: #2a3246;
+                --item-bg: #202839;
+                --count: #8d97a9;
+                --empty-border: #364056;
+                --empty-text: #8d97a9;
+                --accent: #6b7ff0;
+                --accent-hover: #7f91f5;
+                --accent-shadow: rgba(0, 0, 0, 0.35);
+                --focus: #5163c4;
+                --ball-text: #1d2433;
+                --ball-1: #f2c95a;
+                --ball-2: #7ab6f0;
+                --ball-3: #f07c82;
+                --ball-4: #b4bac6;
+                --ball-5: #7ccb9a;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0f1420;
+            --glow-1: #1b2442;
+            --glow-2: #12302a;
+            --text: #e7ebf3;
+            --card-bg: rgba(24, 30, 45, 0.94);
+            --card-border: #2a3246;
+            --card-shadow: rgba(0, 0, 0, 0.4);
+            --eyebrow: #9aa8de;
+            --muted: #a3acbd;
+            --label: #a3acbd;
+            --faint: #7c8698;
+            --subtle-bg: #1a2132;
+            --subtle-border: #2a3246;
+            --item-bg: #202839;
+            --count: #8d97a9;
+            --empty-border: #364056;
+            --empty-text: #8d97a9;
+            --accent: #6b7ff0;
+            --accent-hover: #7f91f5;
+            --accent-shadow: rgba(0, 0, 0, 0.35);
+            --focus: #5163c4;
+            --ball-text: #1d2433;
+            --ball-1: #f2c95a;
+            --ball-2: #7ab6f0;
+            --ball-3: #f07c82;
+            --ball-4: #b4bac6;
+            --ball-5: #7ccb9a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 32px 18px;
+            background:
+                radial-gradient(ellipse at 12% 8%, var(--glow-1) 0, transparent 34%),
+                radial-gradient(ellipse at 90% 92%, var(--glow-2) 0, transparent 32%),
+                var(--bg);
+            transition: background-color 200ms ease, color 200ms ease;
+        }
+
+        .app {
+            width: min(100%, 560px);
+            padding: clamp(26px, 7vw, 48px);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            background: var(--card-bg);
+            box-shadow: 0 24px 70px var(--card-shadow);
+        }
+
+        .app-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .eyebrow {
+            margin: 0 0 12px;
+            color: var(--eyebrow);
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+        }
+
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex: 0 0 auto;
+            min-height: 36px;
+            margin-top: -6px;
+            padding: 0 12px;
+            border: 1px solid var(--subtle-border);
+            border-radius: 999px;
+            background: var(--subtle-bg);
+            color: var(--muted);
+            font: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+        }
+
+        .theme-toggle:hover { color: var(--text); border-color: var(--empty-border); }
+        .theme-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+        .theme-toggle svg { width: 16px; height: 16px; }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 8vw, 2.8rem);
+            letter-spacing: -0.07em;
+        }
+
+        .intro {
+            margin: 12px 0 30px;
+            color: var(--muted);
+            line-height: 1.65;
+        }
+
+        .draw-card {
+            padding: 24px 18px;
+            border: 1px solid var(--subtle-border);
+            border-radius: 22px;
+            background: var(--subtle-bg);
+        }
+
+        .draw-label {
+            margin: 0 0 20px;
+            color: var(--label);
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .numbers {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 52px;
+        }
+
+        .ball {
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(20, 32, 54, 0.06);
+            border-radius: 50%;
+            color: var(--ball-text);
+            font-size: 1.05rem;
+            font-weight: 800;
+            box-shadow: 0 4px 10px rgba(36, 47, 68, 0.09), inset 0 2px 3px rgba(255, 255, 255, 0.8);
+            animation: pop-in 260ms both;
+        }
+
+        .ball-1 { background: var(--ball-1); }
+        .ball-2 { background: var(--ball-2); }
+        .ball-3 { background: var(--ball-3); }
+        .ball-4 { background: var(--ball-4); }
+        .ball-5 { background: var(--ball-5); }
+
+        .placeholder {
+            align-self: center;
+            color: var(--faint);
+            font-size: 0.9rem;
+        }
+
+        .draw-button {
+            width: 100%;
+            min-height: 56px;
+            margin-top: 24px;
+            border: 0;
+            border-radius: 16px;
+            background: var(--accent);
+            color: white;
+            font: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 18px var(--accent-shadow);
+            transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+        }
+
+        .draw-button:hover {
+            transform: translateY(-2px);
+            background: var(--accent-hover);
+            box-shadow: 0 11px 22px var(--accent-shadow);
+        }
+
+        .draw-button:active { transform: translateY(0); }
+        .draw-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+        .history {
+            margin-top: 30px;
+        }
+
+        .history-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 1rem;
+            letter-spacing: -0.03em;
+        }
+
+        .history-count {
+            color: var(--count);
+            font-size: 0.8rem;
+        }
+
+        .history-list {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 48px;
+            padding: 8px 12px;
+            border: 1px solid var(--subtle-border);
+            border-radius: 13px;
+            background: var(--item-bg);
+            animation: fade-in 220ms both;
+        }
+
+        .history-index {
+            width: 42px;
+            flex: 0 0 auto;
+            color: var(--count);
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .history-item .ball {
+            width: 28px;
+            height: 28px;
+            font-size: 0.72rem;
+            box-shadow: none;
+        }
+
+        .history-empty {
+            padding: 14px;
+            border: 1px dashed var(--empty-border);
+            border-radius: 13px;
+            color: var(--empty-text);
+            font-size: 0.86rem;
+            text-align: center;
+        }
+
+        .note {
+            margin: 22px 0 0;
+            color: var(--faint);
+            font-size: 0.76rem;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        @keyframes pop-in {
+            from { opacity: 0; transform: scale(0.7) translateY(5px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 420px) {
+            .app { border-radius: 22px; }
+            .draw-card { padding-inline: 12px; }
+            .numbers { gap: 7px; }
+            .ball { width: 43px; height: 43px; }
+            .history-item { gap: 5px; padding-inline: 8px; }
+            .history-index { width: 34px; }
+            .theme-toggle-text { display: none; }
+            .theme-toggle { padding: 0 10px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <div class="app-header">
+            <p class="eyebrow">LUCKY NUMBER GENERATOR</p>
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="다크 모드로 전환">
+                <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+                <span class="theme-toggle-text" id="theme-text">다크 모드</span>
+            </button>
+        </div>
+        <h1>오늘의 로또 번호</h1>
+        <p class="intro">버튼을 눌러 1부터 45까지의 숫자 중<br>행운의 번호 6개를 뽑아보세요.</p>
+
+        <section class="draw-card" aria-label="로또 번호 추첨 결과">
+            <p class="draw-label" id="draw-label">준비되셨나요?</p>
+            <div class="numbers" id="numbers" role="status" aria-live="polite" aria-atomic="true">
+                <span class="placeholder">번호가 여기에 표시됩니다</span>
+            </div>
+            <button class="draw-button" id="draw-button" type="button">번호 추첨하기</button>
+        </section>
+
+        <section class="history" aria-labelledby="history-title">
+            <div class="history-heading">
+                <h2 id="history-title">최근 추첨</h2>
+                <span class="history-count" id="history-count">0회</span>
+            </div>
+            <ul class="history-list" id="history-list">
+                <li class="history-empty">아직 추첨한 번호가 없어요.</li>
+            </ul>
+        </section>
+
+        <p class="note">추첨 번호는 재미를 위한 참고용이며 당첨을 보장하지 않습니다.</p>
+    </main>
+
+    <script>
+        const numbersElement = document.querySelector("#numbers");
+        const drawLabel = document.querySelector("#draw-label");
+        const drawButton = document.querySelector("#draw-button");
+        const historyList = document.querySelector("#history-list");
+        const historyCount = document.querySelector("#history-count");
+        const history = [];
+
+        // ---- 테마 (라이트 / 다크) ----
+        const root = document.documentElement;
+        const themeToggle = document.querySelector("#theme-toggle");
+        const themeIcon = document.querySelector("#theme-icon");
+        const themeText = document.querySelector("#theme-text");
+        const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const ICON_MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+        const ICON_SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+
+        function currentTheme() {
+            return root.dataset.theme || (systemDark.matches ? "dark" : "light");
+        }
+
+        function updateThemeUI() {
+            const isDark = currentTheme() === "dark";
+            // 버튼은 "눌렀을 때 바뀔 모드"를 보여줍니다.
+            themeIcon.innerHTML = isDark ? ICON_SUN : ICON_MOON;
+            themeText.textContent = isDark ? "라이트 모드" : "다크 모드";
+            themeToggle.setAttribute("aria-label", isDark ? "라이트 모드로 전환" : "다크 모드로 전환");
+            themeColorMeta.setAttribute("content", isDark ? "#0f1420" : "#f5f7fb");
+        }
+
+        function toggleTheme() {
+            const next = currentTheme() === "dark" ? "light" : "dark";
+            root.dataset.theme = next;
+            try { localStorage.setItem("theme", next); } catch (error) { /* 저장 실패는 무시 */ }
+            updateThemeUI();
+        }
+
+        themeToggle.addEventListener("click", toggleTheme);
+        systemDark.addEventListener("change", updateThemeUI);
+        updateThemeUI();
+
+        // ---- 번호 추첨 ----
+        function ballColor(number) {
+            if (number <= 10) return "ball-1";
+            if (number <= 20) return "ball-2";
+            if (number <= 30) return "ball-3";
+            if (number <= 40) return "ball-4";
+            return "ball-5";
+        }
+
+        function createBall(number) {
+            const ball = document.createElement("span");
+            ball.className = `ball ${ballColor(number)}`;
+            ball.textContent = number;
+            return ball;
+        }
+
+        function drawNumbers() {
+            const pool = Array.from({ length: 45 }, (_, index) => index + 1);
+            for (let index = pool.length - 1; index > 0; index -= 1) {
+                const swapIndex = Math.floor(Math.random() * (index + 1));
+                [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
+            }
+
+            const result = pool.slice(0, 6).sort((a, b) => a - b);
+            numbersElement.replaceChildren(...result.map(createBall));
+            drawLabel.textContent = "행운의 번호가 나왔어요!";
+            history.unshift(result);
+            history.splice(5);
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyList.replaceChildren();
+            history.forEach((result, index) => {
+                const row = document.createElement("li");
+                row.className = "history-item";
+
+                const label = document.createElement("span");
+                label.className = "history-index";
+                label.textContent = `#${history.length - index}`;
+                row.append(label, ...result.map(createBall));
+                historyList.append(row);
+            });
+
+            if (history.length === 0) {
+                const empty = document.createElement("li");
+                empty.className = "history-empty";
+                empty.textContent = "아직 추첨한 번호가 없어요.";
+                historyList.append(empty);
+            }
+
+            historyCount.textContent = `${history.length}회`;
+        }
+
+        drawButton.addEventListener("click", drawNumbers);
+    </script>
+</body>
+</html>
